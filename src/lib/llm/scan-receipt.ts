@@ -18,7 +18,7 @@ export type ScanOutcome =
 // Stays under the route's maxDuration (30 s); a scan normally takes 2–9 s.
 const TIMEOUT_MS = 25_000
 const DEFAULT_BASE_URL = 'https://kenari.id/v1'
-const DEFAULT_MODEL = 'gemini-3-1-flash-lite'
+const DEFAULT_MODEL = 'minimax-m3-1-flash'
 
 interface LlmConfig {
   baseUrl: string
@@ -112,7 +112,7 @@ export async function scanReceipt(
   const body = JSON.stringify({
     model,
     temperature: 0,
-    max_tokens: 2000,
+    max_tokens: 4000,
     messages: [
       { role: 'system', content: prompt },
       { role: 'user', content: [{ type: 'image_url', image_url: { url: imageDataUrl } }] },

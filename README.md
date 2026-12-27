@@ -22,7 +22,7 @@ SplitBillin membantu kamu memfoto struk belanja/restoran, mengekstraksi daftar i
 - **Framework**: Next.js 15 (App Router), React 19, TypeScript
 - **Styling**: Tailwind CSS v4, Plus Jakarta Sans, JetBrains Mono
 - **Database & Storage**: Supabase Postgres, Storage, Auth
-- **AI OCR Model**: `gemini-3-1-flash-lite` via Gateway Kenari (`https://kenari.id/v1`)
+- **AI OCR Model**: `minimax-m3-1-flash` via Gateway Kenari (`https://kenari.id/v1`)
 - **Validation**: Zod 4
 - **Testing**: Vitest
 
@@ -49,7 +49,7 @@ SUPABASE_SERVICE_ROLE_KEY=
 
 LLM_BASE_URL=https://kenari.id/v1
 LLM_API_KEY=kn-your-api-key
-LLM_MODEL=gemini-3-1-flash-lite
+LLM_MODEL=minimax-m3-1-flash
 
 CRON_SECRET=string-acak
 TURNSTILE_BYPASS=1   # hanya berlaku di luar production
