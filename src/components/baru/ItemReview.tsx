@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useId, useState } from 'react'
+import React, { useEffect, useId, useState } from 'react'
 import { ItemEditorSheet } from './ItemEditorSheet'
 import { useDialog } from '@/lib/use-dialog'
 import { MoneyInput } from './MoneyInput'
@@ -53,6 +53,19 @@ export function ItemReview({
 
   const { net, computed } = computeDraftTotals(items, fees)
   const diff = total - computed
+  const [expanded, setExpanded] = useState(diff !== 0)
+  useEffect(() => {
+    if (diff !== 0) setExpanded(true)
+  }, [diff])
+
+  const included = new Intl.ListFormat('id').format([
+    fees.tax && 'pajak',
+    fees.service && 'service',
+    fees.discount && 'diskon',
+    fees.rounding && 'pembulatan',
+    fees.other.some((fee) => fee.amount !== 0) && 'biaya lain',
+    fees.adjustment && 'penyesuaian',
+  ].filter((label): label is string => Boolean(label)))
   const diffResolved = diff !== 0 && fees.adjustment === diff
   const merchantMissing = merchant.trim() === ''
   const blocked = items.length === 0 || merchantMissing || (diff !== 0 && !diffResolved)
@@ -73,7 +86,7 @@ export function ItemReview({
       <div className="flex flex-col gap-1">
         <h1 className="text-xl font-bold text-on-surface">Periksa &amp; Koreksi Item</h1>
         <p className="text-sm text-on-surface-variant">
-          OCR bisa keliru. Ketuk baris untuk memperbaiki sebelum lanjut.
+          Ada yang salah? Ketuk itemnya untuk ubah.
         </p>
       </div>
 
@@ -120,7 +133,7 @@ export function ItemReview({
             ✓
           </span>
           <p className="text-xs text-on-surface">
-            Hitungan cocok dengan total di struk:{' '}
+            Cocok dengan struk ·{' '}
             <span className="font-mono font-bold">{formatIDR(total)}</span>
           </p>
         </div>
@@ -221,12 +234,29 @@ export function ItemReview({
         </div>
       </div>
 
+      <div>
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+          className="w-full min-h-11 text-sm font-semibold text-primary"
+        >
+          {expanded ? 'Sembunyikan rincian ▴' : 'Lihat rincian biaya ▾'}
+        </button>
+        {!expanded && (
+          <p className="text-center text-xs text-on-surface-variant">
+            {included && `Termasuk ${included} · `}Total {formatIDR(total)}
+          </p>
+        )}
+      </div>
+
+      <div className={expanded ? 'contents' : 'hidden'}>
       {/* Receipt-level fees */}
       <div className="bg-surface-container-lowest dark:bg-dark-card rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 p-4 flex flex-col gap-3">
         <h2 className="text-sm font-bold text-on-surface">Biaya &amp; Potongan Tambahan</h2>
 
         <div className="flex items-center justify-between gap-3">
-          <span className="text-xs text-on-surface">Diskon / Voucher Struk</span>
+          <span className="text-xs text-on-surface">Diskon / voucher</span>
           <MoneyInput
             value={fees.discount}
             onChange={(v) => updateFee({ discount: v })}
@@ -247,16 +277,16 @@ export function ItemReview({
 
         <div className="rounded-xl bg-surface-container-low p-3 flex flex-col gap-2">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-xs text-on-surface font-medium">Pajak PB1 / PPN</span>
+            <span className="text-xs text-on-surface font-medium">Pajak</span>
             <MoneyInput
               value={fees.tax}
               onChange={(v) => updateFee({ tax: v })}
-              ariaLabel="Pajak PB1 atau PPN"
+              ariaLabel="Pajak"
               className="w-28 p-2 rounded-lg bg-surface-container-lowest text-right text-sm"
             />
           </div>
           <label className="flex items-center justify-between cursor-pointer text-[11px] text-on-surface-variant border-t border-surface-container pt-2">
-            Sudah termasuk di dalam harga item
+            Pajak sudah termasuk di harga
             <input
               type="checkbox"
               checked={fees.tax_included}
@@ -305,7 +335,7 @@ export function ItemReview({
         </div>
 
         <div className="flex items-center justify-between gap-3">
-          <span className="text-xs text-on-surface">Pembulatan</span>
+          <span className="text-xs text-on-surface">Pembulatan kasir</span>
           <MoneyInput
             value={fees.rounding}
             onChange={(v) => updateFee({ rounding: v })}
@@ -319,11 +349,11 @@ export function ItemReview({
       {/* Summary */}
       <div className="bg-surface-container/60 rounded-2xl p-4 flex flex-col gap-2">
         <div className="flex items-center justify-between text-xs text-on-surface-variant">
-          <span>Subtotal item</span>
+          <span>Jumlah harga item</span>
           <span className="font-mono font-medium">{formatIDR(net)}</span>
         </div>
         <div className="flex items-center justify-between text-xs text-on-surface-variant">
-          <span>Total dihitung</span>
+          <span>Total hitungan kami</span>
           <span className="font-mono font-medium">{formatIDR(computed)}</span>
         </div>
         <div className="pt-2 border-t border-surface-container-highest flex items-center justify-between gap-2">
@@ -335,6 +365,7 @@ export function ItemReview({
             className="w-32 text-right text-lg font-bold text-primary bg-transparent rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           />
         </div>
+      </div>
       </div>
 
       <div className="flex gap-2">
