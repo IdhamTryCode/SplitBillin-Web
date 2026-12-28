@@ -9,7 +9,7 @@ import {
   claimBillAction,
   deleteBillAction,
   extendBillAction,
-  togglePaidStatusAction,
+  setPaidStatusAction,
 } from '@/lib/actions/bill-actions'
 import { summarizeBill } from '@/lib/breakdown'
 import type { BillView } from '@/lib/bills'
@@ -69,9 +69,9 @@ export function ManageView({ bill: initial, token }: ManageViewProps) {
     }
   }
 
-  const togglePaid = (memberId: string) =>
+  const setPaid = (memberId: string, paid: boolean) =>
     run(`paid:${memberId}`, async () => {
-      const res = await togglePaidStatusAction(bill.id, token, memberId)
+      const res = await setPaidStatusAction(bill.id, token, memberId, paid)
       if (!res.ok) return setError(res.error)
       setBill((prev) => ({
         ...prev,
@@ -214,7 +214,7 @@ export function ManageView({ bill: initial, token }: ManageViewProps) {
                     {!m.is_payer && (
                       <button
                         type="button"
-                        onClick={() => togglePaid(m.id)}
+                        onClick={() => setPaid(m.id, !m.paid_at)}
                         disabled={busy !== null}
                         aria-pressed={settled}
                         className={`px-3 h-11 rounded-lg text-xs font-semibold disabled:opacity-60 ${

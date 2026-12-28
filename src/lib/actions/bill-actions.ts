@@ -162,10 +162,11 @@ async function authorize(
 }
 
 /** Mark a member paid or unpaid. Returns the new timestamp (null = unpaid). */
-export async function togglePaidStatusAction(
+export async function setPaidStatusAction(
   id: string,
   token: string | null,
   memberId: string,
+  paid: boolean,
 ): Promise<ActionResult<{ paidAt: string | null }>> {
   if (!(await manageRateOk('manage'))) return { ok: false, error: TOO_MANY }
   const auth = await authorize(id, token)
@@ -175,7 +176,18 @@ export async function togglePaidStatusAction(
   if (!member) return { ok: false, error: 'Anggota tidak ditemukan' }
   if (member.is_payer) return { ok: false, error: 'Yang nalangin otomatis lunas' }
 
-  const paidAt = member.paid_at ? null : new Date().toISOString()
+  if (Boolean(member.paid_at) === paid) return { ok: true, paidAt: member.paid_at ?? null }
+  const paidAt = paid ? new Date().toISOString() : null
+  const admin = createAdminClient()
+  const result = await admin.rpc('set_member_paid', { p_id: id, p_member_id: memberId, p_paid_at: paidAt })
+  if (!result.error) {
+    return result.data === true ? { ok: true, paidAt } : { ok: false, error: 'Anggota tidak ditemukan' }
+  }
+  if (result.error.code !== 'PGRST202' && !result.error.message?.includes('Could not find the function')) {
+    return { ok: false, error: 'Gagal memperbarui status lunas' }
+  }
+
+  // Compatibility for deployments awaiting the migration.
   const data: BillData = {
     ...auth.row.data,
     members: auth.row.data.members.map((m) => (m.id === memberId ? { ...m, paid_at: paidAt } : m)),
