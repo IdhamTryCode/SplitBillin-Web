@@ -43,8 +43,8 @@ import type {
   PaymentInfo,
 } from '@/lib/schemas'
 
-const SCAN_STEPS = ['Struk', 'Item', 'Anggota', 'Bagi', 'Bayar', 'Selesai']
-const MANUAL_STEPS = ['Acara', 'Anggota', 'Bagi', 'Bayar', 'Selesai']
+const SCAN_STEPS = ['Struk', 'Item', 'Anggota', 'Bagi', 'Bayar']
+const MANUAL_STEPS = ['Acara', 'Anggota', 'Bagi', 'Bayar']
 const DRAFT_VERSION = 1
 
 interface Draft {
@@ -471,7 +471,7 @@ export default function CreateBillWizard() {
           </div>
         )}
 
-        {showIndicator && <StepIndicator steps={steps} current={stepIndex[phase]} />}
+        {showIndicator && <StepIndicator steps={phase === 'tinjau' ? [...steps.slice(0, -1), 'Tinjau'] : steps} current={stepIndex[phase]} />}
 
         {phase === 'choose' && (
           <ModeChooser
