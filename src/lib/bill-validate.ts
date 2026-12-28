@@ -1,3 +1,4 @@
+import { isPercentTotalValid } from './manual-split'
 /**
  * Cross-field validation for a bill, on top of the zod shape check. Pure, so
  * it runs in every server action that writes `bills.data`.
@@ -31,7 +32,7 @@ export function validateBill(bill: BillData): string | null {
       if (values.some((v) => !Number.isInteger(v))) return 'Nominal harus bilangan bulat'
       if (sum !== bill.total) return 'Jumlah nominal belum sama dengan total'
     }
-    if (bill.manual.split === 'percent' && Math.abs(sum - 100) > 1e-6) return 'Total persen harus 100'
+    if (bill.manual.split === 'percent' && !isPercentTotalValid(sum)) return 'Total persen harus 100'
     return null
   }
 

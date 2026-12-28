@@ -1,5 +1,6 @@
 'use client'
 
+import { isPercentTotalValid, changeSplit } from '@/lib/manual-split'
 import React from 'react'
 import { MoneyInput } from './MoneyInput'
 import { formatIDR } from '@/lib/money'
@@ -31,7 +32,7 @@ export function ManualSplitStep({
   const percentTotal = members.reduce((s, m) => s + (manual.values[m.id] ?? 0), 0)
 
   const amountInvalid = manual.split === 'amount' && sumAmounts !== total
-  const percentInvalid = manual.split === 'percent' && percentTotal !== 100
+  const percentInvalid = manual.split === 'percent' && !isPercentTotalValid(percentTotal)
   const canContinue = !amountInvalid && !percentInvalid
 
   return (
@@ -43,7 +44,7 @@ export function ManualSplitStep({
           <button
             key={mode}
             type="button"
-            onClick={() => onManualChange({ ...manual, split: mode })}
+            onClick={() => onManualChange(changeSplit(manual, mode))}
             className={`flex-1 py-2 rounded-lg text-xs font-semibold ${
               manual.split === mode ? 'bg-white dark:bg-dark-card shadow text-primary' : 'text-on-surface-variant'
             }`}
@@ -99,8 +100,8 @@ export function ManualSplitStep({
         </p>
       )}
       {manual.split === 'percent' && (
-        <p className={`text-xs font-mono ${percentTotal === 100 ? 'text-primary' : 'text-error'}`}>
-          Total persen: {percentTotal}% (harus 100%)
+        <p className={`text-xs font-mono ${!percentInvalid ? 'text-primary' : 'text-error'}`}>
+          Total persen: {Number(percentTotal.toFixed(2))}% (harus 100%)
         </p>
       )}
 
