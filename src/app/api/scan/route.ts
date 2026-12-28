@@ -1,3 +1,4 @@
+import { refundRateLimitDb } from '@/lib/rate-limit'
 import { NextResponse } from 'next/server'
 import { scanReceipt } from '@/lib/llm/scan-receipt'
 import { buildScanWarnings } from '@/lib/receipt'
@@ -51,7 +52,12 @@ export async function POST(req: Request) {
   const dataUrl = `data:${image.type};base64,${buffer.toString('base64')}`
 
   const outcome = await scanReceipt(dataUrl)
-  if (!outcome.ok) return errorResponse(outcome.code)
+  if (!outcome.ok) {
+    if (outcome.code === 'upstream_error' || outcome.code === 'unreadable') {
+      await refundRateLimitDb(guard.dailyKey)
+    }
+    return errorResponse(outcome.code)
+  }
 
   return NextResponse.json({
     ok: true,

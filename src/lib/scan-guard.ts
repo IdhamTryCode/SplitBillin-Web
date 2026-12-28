@@ -11,7 +11,7 @@ import type { ScanGuardFailure } from '@/lib/scan-types'
 export type { ScanGuardFailure }
 
 export type ScanGuardResult =
-  | { ok: true }
+  | { ok: true; dailyKey: string }
   | { ok: false; code: ScanGuardFailure; retryAfter?: number; status?: number }
 
 const DAY_SECONDS = 86_400
@@ -71,9 +71,8 @@ export async function checkScanGuard(req: {
     return { ok: false, code: 'rate_limited', retryAfter: 60 }
   }
 
-  const withinDaily = req.userId
-    ? await rateLimitDb(`scan:day:user:${req.userId}:${day}`, quotas.perDayUser, DAY_SECONDS)
-    : await rateLimitDb(`scan:day:ip:${req.ip}:${day}`, quotas.perDayGuest, DAY_SECONDS)
+  const dailyKey = req.userId ? `scan:day:user:${req.userId}:${day}` : `scan:day:ip:${req.ip}:${day}`
+  const withinDaily = await rateLimitDb(dailyKey, req.userId ? quotas.perDayUser : quotas.perDayGuest, DAY_SECONDS)
   if (!withinDaily) {
     return { ok: false, code: 'rate_limited', retryAfter: secondsUntilTomorrow() }
   }
@@ -82,5 +81,5 @@ export async function checkScanGuard(req: {
     return { ok: false, code: 'quota_exceeded' }
   }
 
-  return { ok: true }
+  return { ok: true, dailyKey }
 }

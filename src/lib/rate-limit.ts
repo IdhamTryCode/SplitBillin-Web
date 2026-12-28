@@ -46,3 +46,13 @@ export async function rateLimitDb(key: string, limit: number, windowSeconds: num
 export function clientIp(h: Headers): string {
   return h.get('x-real-ip') ?? h.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown'
 }
+
+export async function refundRateLimitDb(key: string): Promise<void> {
+  hits.get(key)?.pop()
+  try {
+    const { error } = await createAdminClient().rpc('refund_rate_limit', { p_key: key })
+    if (error) throw error
+  } catch (err) {
+    console.error('[refundRateLimitDb]', err)
+  }
+}
