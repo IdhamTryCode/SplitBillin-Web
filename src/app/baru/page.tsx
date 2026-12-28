@@ -350,7 +350,8 @@ export default function CreateBillWizard() {
       if (edit) {
         const res = await updateBillAction(edit.id, edit.token, data, existingQrisUrl !== null, qrisForm)
         if (!res.ok) return setError(res.error)
-        router.push(edit.token ? `/b/${edit.id}/kelola/${edit.token}` : `/b/${edit.id}/kelola`)
+        const path = edit.token ? `/b/${edit.id}/kelola/${edit.token}` : `/b/${edit.id}/kelola`
+        router.push(res.resetPaid.length ? `${path}?lunasReset=${res.resetPaid.length}` : path)
         return
       }
 

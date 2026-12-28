@@ -1,3 +1,4 @@
+import { carryPaidMarks } from './paid-marks'
 import { describe, it, expect } from 'vitest'
 import { summarizeBill } from './breakdown'
 import { validateBill } from './bill-validate'
@@ -111,4 +112,16 @@ describe('validateBill', () => {
     expect(validateBill({ ...base, manual: { split: 'percent', values: { samuel: 50, evan: 40 } } })).toMatch(/100/)
     expect(validateBill({ ...base, manual: { split: 'equal', values: {} } })).toBeNull()
   })
+})
+
+it('keeps only unchanged paid shares for existing non-payers', () => {
+  const previous = bill({ mode: 'manual', total: 50, manual: { split: 'equal', values: {} } })
+  const next = bill({
+    mode: 'manual', total: 60,
+    members: [...members, { ...members[3], id: 'new' }],
+    manual: { split: 'amount', values: { samuel: 5, evan: 10, sulthan: 10, rina: 15, budi: 10, new: 10 } },
+  })
+  const result = carryPaidMarks(previous, next)
+  expect(result.resetNames).toEqual(['Rina'])
+  expect(result.members.map(m => m.paid_at)).toEqual([null, null, null, null, members[4].paid_at, null])
 })

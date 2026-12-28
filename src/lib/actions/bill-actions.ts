@@ -1,5 +1,6 @@
 'use server'
 
+import { carryPaidMarks } from '@/lib/paid-marks'
 import { headers } from 'next/headers'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getUser } from '@/lib/supabase/server'
@@ -199,7 +200,7 @@ export async function setPaidStatusAction(
 
 /**
  * Replace a bill's contents after an edit. Paid marks survive for members who
- * are still on the bill. `qris` uploads a new image; `keepQris` keeps the old.
+ * have the same share. `qris` uploads a new image; `keepQris` keeps the old.
  */
 export async function updateBillAction(
   id: string,
@@ -207,7 +208,7 @@ export async function updateBillAction(
   data: BillData,
   keepQris: boolean,
   qris?: FormData,
-): Promise<ActionResult> {
+): Promise<ActionResult<{ resetPaid: string[] }>> {
   if (!(await manageRateOk('manage'))) return { ok: false, error: TOO_MANY }
   const parsed = parseBill(data)
   if ('error' in parsed) return { ok: false, error: parsed.error }
@@ -218,27 +219,24 @@ export async function updateBillAction(
   if (!upload.ok) return upload
 
   const previous = auth.row.data
-  const paidById = new Map(previous.members.map((m) => [m.id, m.paid_at]))
   const oldPath = previous.payment.qris_path
   const qrisPath = upload.path ?? (keepQris ? oldPath : null)
 
   const bill: BillData = {
     ...parsed.bill,
-    members: parsed.bill.members.map((m) => ({
-      ...m,
-      paid_at: m.is_payer ? null : (paidById.get(m.id) ?? null),
-    })),
     payment: { ...parsed.bill.payment, qris_path: qrisPath },
     updated_at: new Date().toISOString(),
   }
 
+  const { members, resetNames } = carryPaidMarks(previous, bill)
+  bill.members = members
   const { error } = await createAdminClient().from('bills').update({ data: bill }).eq('id', id)
   if (error) {
     await removeQris([upload.path])
     return { ok: false, error: 'Gagal menyimpan perubahan' }
   }
   if (oldPath && oldPath !== qrisPath) await removeQris([oldPath])
-  return { ok: true }
+  return { ok: true, resetPaid: resetNames }
 }
 
 export async function extendBillAction(

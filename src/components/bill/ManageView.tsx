@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { BottomSheet } from '@/components/baru/BottomSheet'
 import { MemberAvatar } from '@/components/baru/MemberChip'
 import {
@@ -31,7 +31,12 @@ export function ManageView({ bill: initial, token }: ManageViewProps) {
   const [bill, setBill] = useState(initial)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  const resetCount = Number(useSearchParams().get('lunasReset'))
+  const [notice, setNotice] = useState<string | null>(
+    Number.isSafeInteger(resetCount) && resetCount > 0
+      ? `Jumlah ${resetCount} orang berubah, jadi status lunasnya direset. Cek lagi ya.`
+      : null,
+  )
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [origin, setOrigin] = useState('')
