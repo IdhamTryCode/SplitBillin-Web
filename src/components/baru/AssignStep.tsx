@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useMemo, useState } from 'react'
+import { BottomSheet } from './BottomSheet'
 import { MemberAvatar, MemberChip } from './MemberChip'
 import { formatIDR } from '@/lib/money'
 import { withAdjustment } from '@/lib/receipt'
@@ -103,12 +104,28 @@ export function AssignStep({
     [items, fees, total, members, assignments],
   )
 
+  const [showErrors, setShowErrors] = useState(false)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const started = items.some((item) => assignments[item.id]?.length)
+  const distributed = Object.values(result.memberTotals).reduce((sum, amount) => sum + amount, 0)
+  const prompt = 'Ketuk nama di tiap item dulu'
+  const summary = started ? members.map((m) => (
+          <div key={m.id} className="flex items-center justify-between text-xs">
+            <span className="flex items-center gap-1.5 text-on-surface">
+              <MemberAvatar member={m} className="w-4 h-4 text-[9px]" />
+              {m.name}
+              {m.is_payer && <span className="text-[10px] text-on-surface-variant">(nalangin)</span>}
+            </span>
+            <span className="font-mono font-semibold text-on-surface">{formatIDR(result.memberTotals[m.id] ?? 0)}</span>
+          </div>
+        )) : <p className="text-xs text-on-surface-variant">{prompt}</p>
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         <h1 className="text-lg font-bold text-on-surface">Bagi Pesanan</h1>
         <p className="text-sm text-on-surface-variant">
-          Tandai siapa yang ikut tiap item. Diskon, pajak, dan biaya lain dibagi sesuai porsi pesananmu.
+          Ketuk nama orang yang ikut makan/pesan tiap item.
         </p>
       </div>
 
@@ -130,7 +147,7 @@ export function AssignStep({
       </div>
 
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[1fr_320px] lg:items-start lg:gap-6">
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 pb-12 lg:pb-0">
         {items.map((item) => {
           const assigned = assignments[item.id] ?? []
           const assignedIds = assigned.map((a) => a.member_id)
@@ -140,28 +157,36 @@ export function AssignStep({
           return (
             <div
               key={item.id}
+              id={`assign-${item.id}`}
               className={`bg-surface-container-lowest dark:bg-dark-card rounded-2xl p-3.5 shadow-sm border ${
-                status.complete ? 'border-slate-100 dark:border-slate-800' : 'border-amber-300 dark:border-amber-800'
+                status.complete ? 'border-primary/40' : showErrors ? 'border-error' : 'border-slate-100 dark:border-slate-800'
               }`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <span className="block text-sm font-semibold text-on-surface truncate">{item.name}</span>
                   <span className="font-mono text-[11px] text-on-surface-variant">
-                    {item.qty} × {formatIDR(item.unit_price)} · net {formatIDR(item.line_total - item.discount)}
+                    {(item.qty > 1 || item.discount > 0) && (
+                      <>
+                        {item.qty} × {formatIDR(item.unit_price)}
+                        {item.discount > 0 && ` − diskon ${formatIDR(item.discount)}`} ={' '}
+                      </>
+                    )}
+                    {formatIDR(item.line_total - item.discount)}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => toggleUnitsMode(item)}
-                  aria-pressed={usesUnits}
-                  disabled={item.qty < 2}
-                  className={`shrink-0 h-11 px-3 rounded-lg text-[11px] font-semibold ${
-                    usesUnits ? 'bg-primary text-on-primary' : 'bg-surface-container text-on-surface-variant'
-                  } ${item.qty < 2 ? 'opacity-40' : ''}`}
-                >
-                  Atur per porsi
-                </button>
+                {item.qty >= 2 && (
+                  <button
+                    type="button"
+                    onClick={() => toggleUnitsMode(item)}
+                    aria-pressed={usesUnits}
+                    className={`shrink-0 h-11 px-3 rounded-lg text-[11px] font-semibold ${
+                      usesUnits ? 'bg-primary text-on-primary' : 'bg-surface-container text-on-surface-variant'
+                    }`}
+                  >
+                    Atur per porsi
+                  </button>
+                )}
               </div>
 
               <div className="flex flex-wrap gap-1.5 mt-2.5">
@@ -210,7 +235,7 @@ export function AssignStep({
                   })}
                   <span
                     className={`text-[11px] font-mono ${
-                      status.unitsSum === item.qty ? 'text-primary' : 'text-error'
+                      status.unitsSum === item.qty ? 'text-primary' : showErrors ? 'text-error' : 'text-on-surface-variant'
                     }`}
                   >
                     Terbagi {status.unitsSum} dari {item.qty} porsi
@@ -219,32 +244,43 @@ export function AssignStep({
               )}
 
               {assigned.length === 0 && (
-                <span className="block mt-2 text-[11px] text-error font-medium">Belum ditandai</span>
+                <span className={`block mt-2 text-[11px] font-medium ${showErrors ? 'text-error' : 'text-on-surface-variant'}`}>Belum ditandai</span>
               )}
             </div>
           )
         })}
       </div>
 
-      {/* Live summary */}
-      <div className="sticky bottom-3 lg:top-20 lg:bottom-auto z-10 bg-surface-container-lowest/95 backdrop-blur-md rounded-2xl p-4 shadow-lg border border-outline-variant/40 flex flex-col gap-2 max-h-[40dvh] lg:max-h-none overflow-y-auto">
+      <div className="hidden lg:flex sticky top-20 bg-surface-container-lowest/95 backdrop-blur-md rounded-2xl p-4 shadow-lg border border-outline-variant/40 flex-col gap-2">
         <span className="text-xs font-bold text-on-surface">Perkiraan per orang</span>
-        {members.map((m) => (
-          <div key={m.id} className="flex items-center justify-between text-xs">
-            <span className="flex items-center gap-1.5 text-on-surface">
-              <MemberAvatar member={m} className="w-4 h-4 text-[9px]" />
-              {m.name}
-              {m.is_payer && <span className="text-[10px] text-on-surface-variant">(nalangin)</span>}
-            </span>
-            <span className="font-mono font-semibold text-on-surface">{formatIDR(result.memberTotals[m.id] ?? 0)}</span>
-          </div>
-        ))}
+        {summary}
+      </div>
       </div>
 
-      </div>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => setSheetOpen(true)}
+        className="lg:hidden sticky bottom-2 z-10 flex items-center justify-between gap-1 min-h-12 rounded-xl bg-surface-container-lowest border border-outline-variant/40 shadow-lg px-3 text-xs font-semibold text-primary"
+      >
+        {started ? (
+          <>
+            <span className="truncate">Bagian tiap orang ▴</span>
+            <span className="shrink-0 text-[11px]">{formatIDR(distributed)} / {formatIDR(total)} terbagi</span>
+          </>
+        ) : prompt}
+      </button>
+      <BottomSheet open={sheetOpen} title="Perkiraan per orang" onClose={() => setSheetOpen(false)}>
+        <div className="flex flex-col gap-3 p-4">
+          {summary}
+          <p className="text-xs text-on-surface-variant">
+            Pajak, service, dan diskon ikut dibagi sesuai pesanan masing-masing.
+          </p>
+        </div>
+      </BottomSheet>
 
       {incomplete.length > 0 && (
-        <p className="text-xs text-error font-medium">
+        <p className={`text-xs font-medium ${showErrors ? 'text-error' : 'text-on-surface-variant'}`}>
           {incomplete.length} item belum dibagi. Tandai dulu sebelum lanjut.
         </p>
       )}
@@ -259,9 +295,12 @@ export function AssignStep({
         </button>
         <button
           type="button"
-          onClick={onContinue}
-          disabled={incomplete.length > 0}
-          className="flex-1 py-3 bg-primary text-on-primary font-semibold rounded-xl text-sm disabled:opacity-50"
+          onClick={() => {
+            if (!incomplete.length) return onContinue()
+            setShowErrors(true)
+            document.getElementById(`assign-${incomplete[0].id}`)?.scrollIntoView({ block: 'center' })
+          }}
+          className="flex-1 py-3 bg-primary text-on-primary font-semibold rounded-xl text-sm"
         >
           Lanjut Info Bayar →
         </button>
