@@ -1,6 +1,6 @@
 'use client'
 
-import { isPercentTotalValid, changeSplit } from '@/lib/manual-split'
+import { isPercentTotalValid, changeSplit, setPercentValue } from '@/lib/manual-split'
 import React from 'react'
 import { MoneyInput } from './MoneyInput'
 import { formatIDR } from '@/lib/money'
@@ -81,7 +81,14 @@ export function ManualSplitStep({
                     min={0}
                     max={100}
                     value={manual.values[m.id] ?? ''}
-                    onChange={(e) => setValue(m.id, Number(e.target.value))}
+                    onChange={(e) =>
+                      onManualChange({ ...manual, values: setPercentValue(manual.values, m.id, e.target.value) })
+                    }
+                    onBlur={(e) => {
+                      // React keeps "033.01" because it equals 33.01; tidy the text once the field is left.
+                      const v = manual.values[m.id]
+                      if (v !== undefined && e.target.value !== String(v)) e.target.value = String(v)
+                    }}
                     placeholder="0"
                     aria-label={`Persen untuk ${m.name}`}
                     className="w-20 p-2 rounded-lg bg-surface-container-low border border-slate-200 dark:border-slate-800 text-right font-mono text-xs"
