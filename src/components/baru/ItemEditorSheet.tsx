@@ -1,5 +1,6 @@
 'use client'
 
+import { nextLineTotal } from '@/lib/item-edit'
 import React, { useEffect, useState } from 'react'
 import { BottomSheet } from './BottomSheet'
 import { MoneyInput } from './MoneyInput'
@@ -30,7 +31,7 @@ export function ItemEditorSheet({ open, item, onSave, onDelete, onClose }: ItemE
 
   if (!item) return null
 
-  const lineTotal = qty * unitPrice
+  const lineTotal = nextLineTotal(item, qty, unitPrice)
   const net = lineTotal - discount
 
   return (
