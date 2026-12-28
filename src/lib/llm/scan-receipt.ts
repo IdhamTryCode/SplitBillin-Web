@@ -6,6 +6,7 @@
  * `scripts/ocr-test.mjs`.
  */
 
+import { normalizeScanResult } from './normalize-receipt'
 import { ScanResultSchema, type ReceiptData } from '@/lib/schemas'
 import type { ScanErrorCode } from '@/lib/scan-types'
 
@@ -155,7 +156,7 @@ export async function scanReceipt(
           return { ok: false, code: 'unreadable' }
         }
 
-        const parsed = ScanResultSchema.safeParse(parsedJson)
+        const parsed = ScanResultSchema.safeParse(normalizeScanResult(parsedJson))
         if (!parsed.success) {
           console.error('[scanReceipt] schema validation failed:', parsed.error.issues[0]?.message)
           return { ok: false, code: 'unreadable' }
