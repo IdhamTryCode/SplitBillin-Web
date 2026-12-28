@@ -22,7 +22,7 @@ it('repairs noisy fields before strict parsing', () => {
     other_fees: [{ name: '', amount: '-1.000' }, { name: 'b'.repeat(61), amount: null }],
   })
   expect(parsed).toEqual({
-    ...normal, merchant: 'a'.repeat(80), discount: 5, service_charge: 4, rounding: -3,
+    ...normal, merchant: 'a'.repeat(80), discount: 5, service_charge: 3700, rounding: -3,
     items: [{ ...normal.items[0], name: 'Item', qty: 2, discount: 2 }],
     other_fees: [{ name: 'Biaya lain', amount: -1000 }, { name: 'b'.repeat(60), amount: 0 }],
   })
@@ -33,4 +33,13 @@ it.each(['2026-2-29', '9/6/2026'])('rejects bad totals and clears invalid date %
   const result = normalizeScanResult({ ...normal, date, merchant: 1, items: [{ qty: -2 }], other_fees: {}, total: '?' })
   expect(result).toMatchObject({ date: null, merchant: '', items: [{ qty: 1 }], other_fees: [], total: '?' })
   expect(ScanResultSchema.safeParse(result).success).toBe(false)
+})
+
+it('treats fractional rupiah as a misread thousands separator', () => {
+  const parsed = normalizeScanResult({
+    ...normal, total: 17.4, subtotal: 17.4,
+    items: [{ name: 'Teh', qty: 1, unit_price: 17.4, line_total: 17.4, discount: 0 }],
+  })
+  expect(parsed).toEqual(normal)
+  expect(normalizeScanResult({ ...normal, rounding: -0.5 })).toMatchObject({ rounding: -500 })
 })

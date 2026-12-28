@@ -12,7 +12,9 @@ function numberValue(value: unknown, money = true): number | null {
     if (!/^[+-]?\d+(?:[.,]\d+)?$/.test(text)) return null
     value = Number(text.replace(',', '.'))
   }
-  return typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : null
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null
+  // Rupiah has no fractions: 17.4 means the model read "17.400" as a decimal.
+  return Math.round(money && !Number.isInteger(value) ? value * 1000 : value)
 }
 
 function name(value: unknown): string {
