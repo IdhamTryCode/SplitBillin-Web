@@ -101,7 +101,7 @@ export function ItemEditorSheet({ open, item, onSave, onDelete, onClose }: ItemE
         </div>
         {discount > 0 && (
           <div className="flex items-center justify-between text-xs -mt-2">
-            <span className="text-on-surface-variant">Net setelah potongan</span>
+            <span className="text-on-surface-variant">Harga setelah diskon</span>
             <span className="font-mono font-semibold text-primary">{formatIDR(net)}</span>
           </div>
         )}

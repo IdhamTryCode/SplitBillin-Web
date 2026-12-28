@@ -215,7 +215,7 @@ export function ItemReview({
                 <div className="text-right shrink-0">
                   <span className="font-mono text-sm text-on-surface block">{formatIDR(item.line_total)}</span>
                   {item.discount > 0 && (
-                    <span className="font-mono text-[11px] text-primary">Net {formatIDR(itemNet)}</span>
+                    <span className="font-mono text-[11px] text-primary">Setelah diskon {formatIDR(itemNet)}</span>
                   )}
                 </div>
               </button>
