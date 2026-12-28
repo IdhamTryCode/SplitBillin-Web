@@ -37,6 +37,13 @@ export function ManageView({ bill: initial, token }: ManageViewProps) {
       ? `Jumlah ${resetCount} orang berubah, jadi status lunasnya direset. Cek lagi ya.`
       : null,
   )
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    if (!url.searchParams.has('lunasReset')) return
+    url.searchParams.delete('lunasReset')
+    window.history.replaceState(null, '', url)
+  }, [])
+
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [origin, setOrigin] = useState('')
@@ -136,33 +143,6 @@ export function ManageView({ bill: initial, token }: ManageViewProps) {
         <div className="bg-secondary-container/40 rounded-xl p-3 text-xs text-on-secondary-container">
           ✓ Split bill ini tersimpan di akunmu.
         </div>
-      )}
-
-      {token && ready && (
-        <section className="bg-surface-container-lowest rounded-2xl p-4 shadow-sm border border-outline-variant/30 flex flex-col gap-2">
-          <h2 className="text-sm font-bold text-on-surface">Masukkan split bill ini ke akunmu</h2>
-          <p className="text-xs text-on-surface-variant">
-            Biar gak perlu simpan link rahasia ini dan bisa dibuka dari perangkat mana pun.
-            {user && ' Setelah itu link rahasia ini tidak berlaku lagi.'}
-          </p>
-          {user ? (
-            <button
-              type="button"
-              onClick={claim}
-              disabled={busy !== null}
-              className="self-start px-4 h-11 bg-primary text-on-primary rounded-xl text-xs font-semibold disabled:opacity-60"
-            >
-              {busy === 'claim' ? 'Menyimpan…' : 'Simpan ke akunku'}
-            </button>
-          ) : (
-            <Link
-              href={`/masuk?next=${encodeURIComponent(managePath)}`}
-              className="self-start px-4 h-11 flex items-center bg-surface-container text-on-surface rounded-xl text-xs font-semibold"
-            >
-              Masuk dengan Google
-            </Link>
-          )}
-        </section>
       )}
 
       <div className="lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start flex flex-col gap-4">
@@ -266,6 +246,33 @@ export function ManageView({ bill: initial, token }: ManageViewProps) {
 
         <div className="flex flex-col gap-4">
           <PaymentCard payment={data.payment} qrisUrl={bill.qrisUrl} masked={false} />
+
+          {token && ready && (
+            <section className="bg-surface-container-lowest rounded-2xl p-4 shadow-sm border border-outline-variant/30 flex flex-col gap-2">
+              <h2 className="text-sm font-bold text-on-surface">Masukkan split bill ini ke akunmu</h2>
+              <p className="text-xs text-on-surface-variant">
+                Biar gak perlu simpan link rahasia ini dan bisa dibuka dari perangkat mana pun.
+                {user && ' Setelah itu link rahasia ini tidak berlaku lagi.'}
+              </p>
+              {user ? (
+                <button
+                  type="button"
+                  onClick={claim}
+                  disabled={busy !== null}
+                  className="self-start px-4 h-11 bg-primary text-on-primary rounded-xl text-xs font-semibold disabled:opacity-60"
+                >
+                  {busy === 'claim' ? 'Menyimpan…' : 'Simpan ke akunku'}
+                </button>
+              ) : (
+                <Link
+                  href={`/masuk?next=${encodeURIComponent(managePath)}`}
+                  className="self-start px-4 h-11 flex items-center bg-surface-container text-on-surface rounded-xl text-xs font-semibold"
+                >
+                  Masuk dengan Google
+                </Link>
+              )}
+            </section>
+          )}
 
           <section className="bg-surface-container-lowest rounded-2xl p-4 shadow-sm border border-outline-variant/30 flex flex-col gap-2">
             <button
